@@ -1,0 +1,4 @@
+update_id,store,week,product,status
+U1,North,12,A,packed
+U2,North,12,A,dispatched
+U3,South,12,B,dispatched

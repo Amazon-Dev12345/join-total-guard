@@ -1,0 +1,4 @@
+shipment_id,matching_updates,rows_after_left_join,units_before,units_after,extra_units,matching_ids
+S101,2,2,120,240,120,U1|U2
+S102,1,1,100,100,0,U3
+S103,0,1,80,80,0,

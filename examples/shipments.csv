@@ -1,0 +1,4 @@
+shipment_id,store,week,product,units
+S101,North,12,A,120
+S102,South,12,B,100
+S103,North,13,A,80
