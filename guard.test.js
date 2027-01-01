@@ -74,6 +74,35 @@ test('handles BOM, escaped quotes, CRLF and physical source lines', () => {
   assert.equal(data.rows[1].line, 5);
 });
 
+test('similar composite keys explain unmatched rows without changing the report or CSV', () => {
+  const left = parseCSV('code,units,dept\nNorth ,20,007\nsouth,8,7\nwest,9,7');
+  const right = parseCSV('group,region\n007,north\n007,North\n7,north\n7,south\n007,west');
+  const result = analyze(left, right, { ...options, pairs: [[0, 1], [2, 0]] });
+  const csv = exceptions(result, left);
+  const hint = result.explain(result.rows[0]);
+  assert.equal(hint.total, 2);
+  assert.deepEqual(hint.examples.map(e => e.row.line), [2, 3]);
+  assert.deepEqual(hint.examples[0].differences, [[0, 1]]);
+  assert.equal(result.explain(result.rows[1]), null);
+  assert.equal(result.explain(result.rows[2]), null); // 7 and 007 stay distinct.
+  assert.equal(exceptions(result, left), csv);
+  assert.deepEqual(result.counts, { multiple: 0, single: 1, unmatched: 2 });
+  assert.equal(result.after, 37n);
+});
+
+test('blank diagnostics respect the selected policy and bound the displayed examples', () => {
+  const left = parseCSV('code,units\n,1\n ,2\nX,3');
+  const right = parseCSV('id,notes\n,blank\nx,1\nx,2\nx,3\nx,4');
+  const skip = analyze(left, right, options);
+  assert.deepEqual(skip.explain(skip.rows[0]), { empty: [0] });
+  assert.equal(skip.explain(skip.rows[1]), null);
+  assert.equal(skip.explain(skip.rows[2]).total, 4);
+  assert.equal(skip.explain(skip.rows[2]).examples.length, 3);
+  const match = analyze(left, right, { ...options, blanks: 'match' });
+  assert.equal(match.explain(match.rows[0]), null);
+  assert.equal(match.explain(match.rows[1]).total, 1);
+});
+
 test('malformed files and amounts block calculation', () => {
   for (const bad of ['', 'a,a', 'a,', 'a,b\n1', 'a\n"abc', 'a\n"x"y', 'a\nx"']) {
     assert.throws(() => parseCSV(bad));

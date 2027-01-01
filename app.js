@@ -172,6 +172,36 @@ function render() {
   evidence();
 }
 
+function mismatchNote(panel, item) {
+  const hint = report.explain(item);
+  if (!hint) return;
+  const box = node('div', undefined, 'mismatch');
+  if (hint.empty) {
+    const names = hint.empty.map(i => '“' + left.headers[i] + '”').join(', ');
+    box.append(node('strong', 'Empty key excluded'),
+      node('p', names + ' ' + (hint.empty.length === 1 ? 'is' : 'are') +
+        ' empty. Your blank-key setting prevents this row from matching.'));
+  } else {
+    box.append(node('strong', count(hint.total, 'similar right row')),
+      node('p', 'Only letter case or surrounding whitespace differs. These rows do not count as matches.'));
+    for (const example of hint.examples) {
+      const line = node('div');
+      line.append(node('b', 'Line ' + example.row.line));
+      for (const [a, b] of example.differences) {
+        const labels = left.headers[a] === right.headers[b] ? left.headers[a] :
+          left.headers[a] + ' / ' + right.headers[b];
+        const diff = node('div');
+        diff.append(labels + ' · ', node('code', JSON.stringify(item.row.fields[a])),
+          ' vs ', node('code', JSON.stringify(example.row.fields[b])));
+        line.append(diff);
+      }
+      box.append(line);
+    }
+    if (hint.total > hint.examples.length) box.append(node('p', 'Showing the first three similar rows.'));
+  }
+  panel.append(box);
+}
+
 function evidence(offset = 0) {
   const panel = byId('detail');
   panel.replaceChildren();
@@ -186,7 +216,9 @@ function evidence(offset = 0) {
   const keys = node('div', undefined, 'keys');
   for (const [i] of config.pairs) {
     const key = node('div');
-    key.append(node('small', left.headers[i]), node('b', row.fields[i] || '(empty)'));
+    const value = row.fields[i];
+    const shown = value !== value.trim() || /[\t\r\n]/.test(value) ? JSON.stringify(value) : value;
+    key.append(node('small', left.headers[i]), node('b', shown || '(empty)'));
     keys.append(key);
   }
   panel.append(heading, node('small', left.name + ' · line ' + row.line), keys,
@@ -195,7 +227,10 @@ function evidence(offset = 0) {
     const cols = right.headers.map((_, i) => i).filter(i => i === right.label || !report.keys[1].includes(i));
     panel.append(sourceTable(right, matches.slice(offset * 5, offset * 5 + 5), cols),
       paginate(matches.length, offset, 5, evidence));
-  } else panel.append(node('p', 'A left join keeps this row once.'));
+  } else {
+    panel.append(node('p', 'A left join keeps this row once.'));
+    mismatchNote(panel, selected);
+  }
   panel.append(node('div', fmt(before) + ' × ' + Math.max(matches.length, 1) + ' = ' + fmt(after), 'equation'));
 }
 

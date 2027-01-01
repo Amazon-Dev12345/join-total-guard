@@ -2,11 +2,17 @@
 
 See which rows make a left join change a total. Select a row to trace the amount back to the matching lines in your two CSV files.
 
+**[Windows x64 ZIP](https://github.com/Amazon-Dev12345/join-total-guard/releases/latest/download/join-total-guard-windows-x64.zip)**
+
+Extract the whole ZIP and start `join-total-guard.exe`. The unsigned Windows app uses the Microsoft Edge WebView2 Runtime. You can also open the HTML file directly in a modern browser, including on macOS and Linux.
+
 **[Download the standalone app](https://github.com/Amazon-Dev12345/join-total-guard/releases/latest/download/join-total-guard.html)** and open it in a modern browser. The app reads your files in memory, makes no network requests and leaves both files unchanged.
 
 ![Join Total Guard showing the two updates that add 120 units](docs/preview.png)
 
 From a source checkout, open [index.html](index.html) and keep the HTML, CSS and JavaScript files together. No installation, account or server is needed.
+
+When a row has no exact match, inspect the evidence panel for blank keys or up to three possible matches that differ in case or surrounding spaces. These hints never change the totals.
 
 ## Why did 300 units become 420?
 
@@ -53,3 +59,7 @@ The tests cover the example, removing U2, duplicating U3, cancelling changes, ex
 The optional build command produces a single `join-total-guard.html` for offline use. It refuses to overwrite an existing file.
 
 [MIT license](LICENSE)
+
+## Rebuild the downloads
+
+Run `node --test` and `node build.mjs` with a current Node.js installation. The latter creates a standalone HTML file in a clean checkout. On Windows x64, run `.\windows\build.ps1` from PowerShell with the .NET Framework 4 compiler installed. The script downloads the pinned WebView2 SDK, checks its digest, and packages the desktop app in `dist/`.

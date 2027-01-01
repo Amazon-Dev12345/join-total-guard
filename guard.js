@@ -93,6 +93,42 @@
     return JSON.stringify(tuple);
   }
 
+  // Only build the diagnostic index when someone inspects an unmatched row.
+  // A similar key is never used in counts, totals or exception exports.
+  function mismatchGuide(right, keys, blanks) {
+    let similar;
+    const folded = (row, columns) =>
+      JSON.stringify(columns.map(i => row.fields[i].trim().toLowerCase()));
+    return item => {
+      if (item.status !== 'unmatched') return null;
+      if (blanks === 'skip') {
+        const empty = keys[0].filter(i => item.row.fields[i] === '');
+        if (empty.length) return { empty };
+      }
+      if (!similar) {
+        similar = new Map();
+        for (const row of right.rows) {
+          if (blanks === 'skip' && keys[1].some(i => row.fields[i] === '')) continue;
+          const value = folded(row, keys[1]);
+          if (!similar.has(value)) similar.set(value, []);
+          similar.get(value).push(row);
+        }
+      }
+      const candidates = similar.get(folded(item.row, keys[0]));
+      if (!candidates) return null;
+      return {
+        total: candidates.length,
+        examples: candidates.slice(0, 3).map(row => ({
+          row,
+          differences: keys[0].flatMap((a, n) => {
+            const b = keys[1][n];
+            return item.row.fields[a] === row.fields[b] ? [] : [[a, b]];
+          })
+        }))
+      };
+    };
+  }
+
   function analyze(left, right, { pairs, amount, blanks }) {
     if (!['skip', 'match'].includes(blanks)) throw Error('Choose how to handle blank keys.');
     if (!pairs.length) throw Error('Choose at least one pair of key columns.');
@@ -125,7 +161,8 @@
       after += total;
       return { row, matches, status, before: values[i], after: total, change: total - values[i] };
     });
-    return { rows, counts, places, before, after, change: after - before, size, keys };
+    return { rows, counts, places, before, after, change: after - before, size, keys,
+      explain: mismatchGuide(right, keys, blanks) };
   }
 
   function quote(text) {

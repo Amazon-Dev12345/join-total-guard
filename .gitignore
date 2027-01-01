@@ -5,3 +5,9 @@ Thumbs.db
 *.csv
 !examples/*.csv
 /join-total-guard.html
+
+/dist/
+/join-total-guard.html
+!docs/preview.png
+/dist/
+/build/
